@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Platform Comparisons — OTTIQ{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">PLATFORM COMPARISON</div>
+  <div class="page-subtitle">Head-to-head analysis: Netflix vs Amazon Prime vs Disney+</div>
+</div>
+
+<!-- Platform overview cards -->
+<div id="plat-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.5rem;margin-bottom:2rem;"></div>
+
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-header">📦 Total Content Volume</div>
+    <div class="card-body"><canvas id="totalChart" height="200"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">🏆 Predicted Hits per Platform</div>
+    <div class="card-body"><canvas id="hitsChart" height="200"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">😊 Average Sentiment Score</div>
+    <div class="card-body"><canvas id="sentimentChart" height="200"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">⚡ Avg Engagement Score</div>
+    <div class="card-body"><canvas id="engageChart" height="200"></canvas></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem;">
+  <div class="card-header">🎭 Top Genres by Platform</div>
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.5rem;">
+      <div><canvas id="netGenre" height="220"></canvas></div>
+      <div><canvas id="amzGenre" height="220"></canvas></div>
+      <div><canvas id="disGenre" height="220"></canvas></div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+const platStats = {{ plat_stats | safe }};
+const genresByPlatform = {{ genres_by_platform | safe }};
+
+// Build overview cards
+const platColors = { 'Netflix': '#e50914', 'Amazon Prime': '#00a8e0', 'Disney+': '#1a57d9' };
+const platEmoji = { 'Netflix': '🔴', 'Amazon Prime': '🔵', 'Disney+': '💙' };
+const cardsEl = document.getElementById('plat-cards');
+Object.entries(platStats).forEach(([plat, data]) => {
+  cardsEl.innerHTML += `
+    <div class="card" style="border-top: 3px solid ${platColors[plat]}">
+      <div class="card-header">${platEmoji[plat]} ${plat}</div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+          <div><div style="font-family:var(--font-display);font-size:1.8rem;color:${platColors[plat]}">${data.total.toLocaleString()}</div><div style="font-size:0.75rem;color:var(--text-muted)">Total Titles</div></div>
+          <div><div style="font-family:var(--font-display);font-size:1.8rem;color:#34d399">${data.hits.toLocaleString()}</div><div style="font-size:0.75rem;color:var(--text-muted)">Predicted Hits</div></div>
+          <div><div style="font-family:var(--font-display);font-size:1.8rem">${data.movies.toLocaleString()}</div><div style="font-size:0.75rem;color:var(--text-muted)">Movies</div></div>
+          <div><div style="font-family:var(--font-display);font-size:1.8rem">${data.tv_shows.toLocaleString()}</div><div style="font-size:0.75rem;color:var(--text-muted)">TV Shows</div></div>
+          <div><div style="font-family:var(--font-display);font-size:1.8rem;color:#a78bfa">${data.avg_engagement}%</div><div style="font-size:0.75rem;color:var(--text-muted)">Avg Engagement</div></div>
+          <div><div style="font-family:var(--font-display);font-size:1.8rem;color:#22d3ee">${(data.avg_sentiment*100).toFixed(0)}%</div><div style="font-size:0.75rem;color:var(--text-muted)">Avg Sentiment</div></div>
+        </div>
+      </div>
+    </div>`;
+});
+
+const labels = Object.keys(platStats);
+const colors = labels.map(p => platColors[p] + 'CC');
+const opts = {
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+    y: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+  }
+};
+
+new Chart(document.getElementById('totalChart'), {
+  type: 'bar',
+  data: { labels, datasets: [{ label: 'Total', data: labels.map(p=>platStats[p].total), backgroundColor: colors, borderRadius: 8 }] },
+  options: opts
+});
+new Chart(document.getElementById('hitsChart'), {
+  type: 'bar',
+  data: { labels, datasets: [{ label: 'Hits', data: labels.map(p=>platStats[p].hits), backgroundColor: colors, borderRadius: 8 }] },
+  options: opts
+});
+new Chart(document.getElementById('sentimentChart'), {
+  type: 'bar',
+  data: { labels, datasets: [{ label: 'Sentiment', data: labels.map(p=>(platStats[p].avg_sentiment*100).toFixed(1)), backgroundColor: colors, borderRadius: 8 }] },
+  options: opts
+});
+new Chart(document.getElementById('engageChart'), {
+  type: 'bar',
+  data: { labels, datasets: [{ label: 'Engagement', data: labels.map(p=>platStats[p].avg_engagement), backgroundColor: colors, borderRadius: 8 }] },
+  options: opts
+});
+
+// Genre charts per platform
+const genreChartIds = { 'Netflix': 'netGenre', 'Amazon Prime': 'amzGenre', 'Disney+': 'disGenre' };
+Object.entries(genresByPlatform).forEach(([plat, genres]) => {
+  const id = genreChartIds[plat];
+  if (!id) return;
+  new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(genres),
+      datasets: [{ label: plat, data: Object.values(genres), backgroundColor: platColors[plat] + '99', borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y',
+      plugins: { legend: { labels: { color: '#9ca3af', font: {family:'Outfit'} } } },
+      scales: {
+        x: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        y: { ticks: { color: '#9ca3af', font: {size:10} }, grid: { color: 'rgba(255,255,255,0.05)' } }
+      }
+    }
+  });
+});
+</script>
+{% endblock %}

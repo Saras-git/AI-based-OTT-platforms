@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Admin Panel — OTTIQ{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">ADMIN PANEL</div>
+  <div class="page-subtitle">Manage users, datasets, and platform statistics</div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid" style="margin-bottom:2rem;">
+  <div class="stat-card purple">
+    <div class="stat-icon">👥</div>
+    <div class="stat-value">{{ users | length }}</div>
+    <div class="stat-label">Total Users</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">📦</div>
+    <div class="stat-value animate-count" data-target="{{ stats.total }}">{{ stats.total }}</div>
+    <div class="stat-label">Total Content</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">🏆</div>
+    <div class="stat-value animate-count" data-target="{{ stats.hits }}">{{ stats.hits }}</div>
+    <div class="stat-label">Predicted Hits</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon">💀</div>
+    <div class="stat-value animate-count" data-target="{{ stats.flops }}">{{ stats.flops }}</div>
+    <div class="stat-label">Predicted Flops</div>
+  </div>
+</div>
+
+<!-- User Management -->
+<div class="card" style="margin-bottom:2rem;">
+  <div class="card-header">👥 User Management</div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-wrapper" style="border:none;border-radius:0;">
+      <table>
+        <thead><tr><th>Username</th><th>Email</th><th>Role</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for username, user in users.items() %}
+          <tr>
+            <td><strong>{{ username }}</strong></td>
+            <td>{{ user.email }}</td>
+            <td>
+              <span class="user-badge badge-{{ user.role }}" style="display:inline-block;">{{ user.role.replace('_',' ') }}</span>
+            </td>
+            <td>
+              <form method="POST" action="{{ url_for('toggle_role', username=username) }}" style="display:inline;">
+                <button class="btn btn-outline btn-sm" type="submit">Toggle Role</button>
+              </form>
+              {% if username != session.username %}
+              <form method="POST" action="{{ url_for('delete_user', username=username) }}" style="display:inline;" onsubmit="return confirm('Delete user {{ username }}?')">
+                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Platform stats breakdown -->
+<div class="card">
+  <div class="card-header">📊 Platform Statistics</div>
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;">
+      <div style="text-align:center;padding:1rem;background:rgba(229,9,20,0.1);border:1px solid rgba(229,9,20,0.2);border-radius:12px;">
+        <div style="font-size:1.5rem;">🔴</div>
+        <div style="font-family:var(--font-display);font-size:2rem;color:#e50914;">{{ stats.netflix }}</div>
+        <div style="font-size:0.8rem;color:var(--text-muted);">Netflix</div>
+      </div>
+      <div style="text-align:center;padding:1rem;background:rgba(0,168,224,0.1);border:1px solid rgba(0,168,224,0.2);border-radius:12px;">
+        <div style="font-size:1.5rem;">🔵</div>
+        <div style="font-family:var(--font-display);font-size:2rem;color:#00a8e0;">{{ stats.amazon }}</div>
+        <div style="font-size:0.8rem;color:var(--text-muted);">Amazon Prime</div>
+      </div>
+      <div style="text-align:center;padding:1rem;background:rgba(26,87,217,0.1);border:1px solid rgba(26,87,217,0.2);border-radius:12px;">
+        <div style="font-size:1.5rem;">💙</div>
+        <div style="font-family:var(--font-display);font-size:2rem;color:#1a57d9;">{{ stats.disney }}</div>
+        <div style="font-size:0.8rem;color:var(--text-muted);">Disney+</div>
+      </div>
+      <div style="text-align:center;padding:1rem;background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.2);border-radius:12px;">
+        <div style="font-size:1.5rem;">🎬</div>
+        <div style="font-family:var(--font-display);font-size:2rem;color:#a78bfa;">{{ stats.movies }}</div>
+        <div style="font-size:0.8rem;color:var(--text-muted);">Movies</div>
+      </div>
+      <div style="text-align:center;padding:1rem;background:rgba(236,72,153,0.1);border:1px solid rgba(236,72,153,0.2);border-radius:12px;">
+        <div style="font-size:1.5rem;">📺</div>
+        <div style="font-family:var(--font-display);font-size:2rem;color:#f472b6;">{{ stats.tv_shows }}</div>
+        <div style="font-size:0.8rem;color:var(--text-muted);">TV Shows</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

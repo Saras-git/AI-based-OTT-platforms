@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{% block title %}Predictions — OTTIQ{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">PREDICTIVE INTELLIGENCE</div>
+  <div class="page-subtitle">Random Forest + XGBoost Hit/Flop prediction engine</div>
+</div>
+
+<div class="charts-grid" style="margin-bottom:2rem;">
+  <div class="card">
+    <div class="card-header">🔮 Hit / Average / Flop Distribution</div>
+    <div class="card-body" style="display:flex;justify-content:center;">
+      <canvas id="predDonut" width="250" height="250"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">📊 Prediction by Platform</div>
+    <div class="card-body"><canvas id="platformPredChart" height="250"></canvas></div>
+  </div>
+</div>
+
+<!-- Live Predictor -->
+<div class="card" style="margin-bottom:2rem;">
+  <div class="card-header">⚡ Live Content Predictor</div>
+  <div class="card-body">
+    <form id="predict-form">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;margin-bottom:1rem;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Type</label>
+          <select class="form-control" name="type">
+            <option value="Movie">Movie</option>
+            <option value="TV Show">TV Show</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Platform</label>
+          <select class="form-control" name="platform">
+            <option value="Netflix">Netflix</option>
+            <option value="Amazon Prime">Amazon Prime</option>
+            <option value="Disney+">Disney+</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Release Year</label>
+          <input class="form-control" type="number" name="release_year" value="2023" min="1950" max="2024">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Duration</label>
+          <input class="form-control" type="text" name="duration" value="120 min" placeholder="90 min or 2 Seasons">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Rating</label>
+          <select class="form-control" name="rating">
+            <option value="TV-MA">TV-MA</option>
+            <option value="TV-14">TV-14</option>
+            <option value="PG-13">PG-13</option>
+            <option value="R">R</option>
+            <option value="PG">PG</option>
+            <option value="G">G</option>
+            <option value="TV-G">TV-G</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Sentiment Score (0-1)</label>
+          <input class="form-control" type="number" name="sentiment_score" value="0.7" min="0" max="1" step="0.01">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-control" name="description" rows="3" placeholder="Enter content description..."></textarea>
+      </div>
+      <button class="btn btn-primary" type="submit">🔮 Predict</button>
+    </form>
+    <div id="pred-result" style="display:none;margin-top:1.5rem;padding:1.5rem;background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.3);border-radius:12px;">
+      <div style="font-size:0.8rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:0.5rem;">Prediction Result</div>
+      <div style="display:flex;align-items:center;gap:1.5rem;">
+        <div>
+          <div style="font-family:var(--font-display);font-size:2.5rem;letter-spacing:2px;" id="pred-label">—</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Classification</div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-display);font-size:2.5rem;letter-spacing:2px;color:#a78bfa;" id="pred-confidence">—</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Confidence</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabs: Hits / Averages / Flops -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('tab-hits', this)">🏆 Hits</button>
+  <button class="tab-btn" onclick="switchTab('tab-avg', this)">📊 Average</button>
+  <button class="tab-btn" onclick="switchTab('tab-flop', this)">💀 Flops</button>
+</div>
+
+<div id="tab-hits" class="tab-content active">
+  <div class="table-wrapper">
+    <table>
+      <thead><tr><th>#</th><th>Title</th><th>Platform</th><th>Type</th><th>Year</th><th>Rating</th><th>Engagement</th></tr></thead>
+      <tbody>
+        {% for item in hits %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><strong>{{ item.title }}</strong></td>
+          <td><span class="platform-badge platform-{% if item.platform == 'Netflix' %}netflix{% elif item.platform == 'Amazon Prime' %}amazon{% else %}disney{% endif %}" style="position:static;font-size:0.7rem;padding:0.2rem 0.5rem;display:inline-block;">{{ item.platform }}</span></td>
+          <td>{{ item.type }}</td>
+          <td>{{ item.release_year }}</td>
+          <td>{{ item.rating }}</td>
+          <td>
+            <div class="progress-bar" style="width:120px;height:6px;margin:0;">
+              <div class="progress-fill" style="width:{{ item.engagement_score | int }}%;background:#10b981;"></div>
+            </div>
+            <span style="font-size:0.75rem;color:#34d399;">{{ item.engagement_score | int }}%</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="tab-avg" class="tab-content">
+  <div class="table-wrapper">
+    <table>
+      <thead><tr><th>#</th><th>Title</th><th>Platform</th><th>Type</th><th>Year</th><th>Rating</th><th>Engagement</th></tr></thead>
+      <tbody>
+        {% for item in averages %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><strong>{{ item.title }}</strong></td>
+          <td>{{ item.platform }}</td>
+          <td>{{ item.type }}</td>
+          <td>{{ item.release_year }}</td>
+          <td>{{ item.rating }}</td>
+          <td>
+            <div class="progress-bar" style="width:120px;height:6px;margin:0;">
+              <div class="progress-fill" style="width:{{ item.engagement_score | int }}%;background:#f97316;"></div>
+            </div>
+            <span style="font-size:0.75rem;color:#fb923c;">{{ item.engagement_score | int }}%</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="tab-flop" class="tab-content">
+  <div class="table-wrapper">
+    <table>
+      <thead><tr><th>#</th><th>Title</th><th>Platform</th><th>Type</th><th>Year</th><th>Rating</th><th>Engagement</th></tr></thead>
+      <tbody>
+        {% for item in flops %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><strong>{{ item.title }}</strong></td>
+          <td>{{ item.platform }}</td>
+          <td>{{ item.type }}</td>
+          <td>{{ item.release_year }}</td>
+          <td>{{ item.rating }}</td>
+          <td>
+            <div class="progress-bar" style="width:120px;height:6px;margin:0;">
+              <div class="progress-fill" style="width:{{ item.engagement_score | int }}%;background:#ef4444;"></div>
+            </div>
+            <span style="font-size:0.75rem;color:#f87171;">{{ item.engagement_score | int }}%</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+const predCounts = {{ pred_counts | safe }};
+const platPred = {{ platform_pred | safe }};
+const featImp = {{ feat_imp | safe }};
+
+new Chart(document.getElementById('predDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: Object.keys(predCounts),
+    datasets: [{
+      data: Object.values(predCounts),
+      backgroundColor: ['rgba(16,185,129,0.8)','rgba(249,115,22,0.8)','rgba(239,68,68,0.8)'],
+      borderColor: 'transparent',
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    cutout: '65%',
+    plugins: { legend: { labels: { color: '#9ca3af', font: { family: 'Outfit' } } } }
+  }
+});
+
+const platforms = Object.keys(platPred);
+const hitData = platforms.map(p => platPred[p]['Hit'] || 0);
+const avgData = platforms.map(p => platPred[p]['Average'] || 0);
+const flopData = platforms.map(p => platPred[p]['Flop'] || 0);
+
+new Chart(document.getElementById('platformPredChart'), {
+  type: 'bar',
+  data: {
+    labels: platforms,
+    datasets: [
+      { label: 'Hit', data: hitData, backgroundColor: 'rgba(16,185,129,0.8)', borderRadius: 4 },
+      { label: 'Average', data: avgData, backgroundColor: 'rgba(249,115,22,0.8)', borderRadius: 4 },
+      { label: 'Flop', data: flopData, backgroundColor: 'rgba(239,68,68,0.8)', borderRadius: 4 },
+    ]
+  },
+  options: {
+    plugins: { legend: { labels: { color: '#9ca3af' } } },
+    scales: {
+      x: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(255,255,255,0.05)' }, stacked: true },
+      y: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(255,255,255,0.05)' }, stacked: true }
+    }
+  }
+});
+</script>
+{% endblock %}

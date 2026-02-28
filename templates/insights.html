@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% block title %}Insights — OTTIQ{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">CONTENT INSIGHTS</div>
+  <div class="page-subtitle">Sentiment analysis, NLP intelligence and content distribution</div>
+</div>
+
+<!-- Sentiment Analyzer -->
+<div class="card" style="margin-bottom:2rem;">
+  <div class="card-header">😊 Live Sentiment Analyzer</div>
+  <div class="card-body">
+    <form id="sentiment-form" style="display:flex;gap:1rem;flex-wrap:wrap;">
+      <textarea id="sentiment-text" class="form-control" rows="3"
+        placeholder="Enter any text to analyze sentiment..."
+        style="flex:1;"></textarea>
+
+      <button class="btn btn-primary">Analyze</button>
+    </form>
+
+    <div id="sent-result" style="display:none;margin-top:1rem;padding:1rem;
+      background:rgba(124,58,237,0.1);
+      border:1px solid rgba(124,58,237,0.3);
+      border-radius:10px;">
+
+      <b>Sentiment:</b> <span id="sent-label"></span><br>
+      <b>Confidence:</b> <span id="sent-score"></span>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- Charts -->
+<div class="charts-grid">
+
+  <div class="card">
+    <div class="card-header">📊 Overall Sentiment Distribution</div>
+    <div class="card-body"><canvas id="sentPie"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">🌍 Sentiment by Platform</div>
+    <div class="card-body"><canvas id="sentPlatform"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">🎭 Movie vs TV Show Split</div>
+    <div class="card-body"><canvas id="typePie"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">🌐 Top 10 Countries</div>
+    <div class="card-body"><canvas id="countryChart"></canvas></div>
+  </div>
+
+</div>
+
+
+<!-- Average Sentiment Cards -->
+<div class="section-title">Average Sentiment Score by Platform</div>
+<div id="avgCards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;"></div>
+
+{% endblock %}
+
+
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+
+// PARSE JSON STRINGS FROM FLASK
+const sentCounts = JSON.parse('{{ sent_counts | safe }}');
+const platSent = JSON.parse('{{ plat_sent | safe }}');
+const avgSent = JSON.parse('{{ avg_sentiment | safe }}');
+const typeCounts = JSON.parse('{{ type_counts | safe }}');
+const topCountries = JSON.parse('{{ top_countries | safe }}');
+
+
+// ---------------- PIE SENTIMENT
+new Chart(document.getElementById('sentPie'),{
+type:'doughnut',
+data:{labels:Object.keys(sentCounts),
+datasets:[{data:Object.values(sentCounts)}]}
+});
+
+
+// ---------------- PLATFORM BAR
+const platforms = Object.keys(platSent);
+
+new Chart(document.getElementById('sentPlatform'),{
+type:'bar',
+data:{
+labels:platforms,
+datasets:[
+{
+label:"Positive",
+data:platforms.map(p=>platSent[p]["Positive"]||0)
+},
+{
+label:"Neutral",
+data:platforms.map(p=>platSent[p]["Neutral"]||0)
+},
+{
+label:"Negative",
+data:platforms.map(p=>platSent[p]["Negative"]||0)
+}
+]}
+});
+
+
+// ---------------- TYPE PIE
+new Chart(document.getElementById('typePie'),{
+type:'pie',
+data:{labels:Object.keys(typeCounts),
+datasets:[{data:Object.values(typeCounts)}]}
+});
+
+
+// ---------------- COUNTRY BAR
+new Chart(document.getElementById('countryChart'),{
+type:'bar',
+data:{labels:Object.keys(topCountries),
+datasets:[{data:Object.values(topCountries)}]}
+});
+
+
+// ---------------- AVG SENTIMENT CARDS (JS GENERATED)
+const container=document.getElementById("avgCards");
+
+for(const [platform,score] of Object.entries(avgSent)){
+
+let emoji="🎬";
+if(platform==="Netflix") emoji="🔴";
+if(platform==="Amazon Prime") emoji="🔵";
+if(platform==="Disney+") emoji="💙";
+
+container.innerHTML += `
+<div class="metric-card" style="background:#111;padding:20px;border-radius:12px;text-align:center;">
+<div style="font-size:1.5rem">${emoji}</div>
+<div style="font-size:2rem;font-weight:bold">${Math.round(score*100)}%</div>
+<div>${platform}</div>
+</div>
+`;
+}
+
+
+// ---------------- LIVE SENTIMENT CALL
+document.getElementById("sentiment-form").addEventListener("submit",async e=>{
+e.preventDefault();
+
+const text=document.getElementById("sentiment-text").value;
+
+const res=await fetch("/api/sentiment",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({text})
+});
+
+const data=await res.json();
+
+document.getElementById("sent-label").innerText=data.label;
+document.getElementById("sent-score").innerText=(data.score*100).toFixed(1)+"%";
+document.getElementById("sent-result").style.display="block";
+});
+
+</script>
+{% endblock %}

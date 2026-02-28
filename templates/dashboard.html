@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — OTTIQ{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">INTELLIGENCE DASHBOARD</div>
+  <div class="page-subtitle">Real-time analytics across Netflix, Amazon Prime &amp; Disney+</div>
+</div>
+
+<!-- Ticker -->
+<div class="ticker-wrapper">
+  <div class="ticker">
+    <span class="ticker-item"><span>🔴</span>Netflix: {{ stats.netflix | default(0) }} titles</span>
+    <span class="ticker-item"><span>🔵</span>Amazon Prime: {{ stats.amazon | default(0) }} titles</span>
+    <span class="ticker-item"><span>💙</span>Disney+: {{ stats.disney | default(0) }} titles</span>
+    <span class="ticker-item"><span>🏆</span>Predicted Hits: {{ stats.hits | default(0) }}</span>
+    <span class="ticker-item"><span>✅</span>Positive Sentiment: {{ stats.positive_sentiment | default(0) }}</span>
+    <span class="ticker-item"><span>🎬</span>Movies: {{ stats.movies | default(0) }}</span>
+    <span class="ticker-item"><span>📺</span>TV Shows: {{ stats.tv_shows | default(0) }}</span>
+    <span class="ticker-item"><span>🔴</span>Netflix: {{ stats.netflix | default(0) }} titles</span>
+    <span class="ticker-item"><span>🔵</span>Amazon Prime: {{ stats.amazon | default(0) }} titles</span>
+    <span class="ticker-item"><span>💙</span>Disney+: {{ stats.disney | default(0) }} titles</span>
+    <span class="ticker-item"><span>🏆</span>Predicted Hits: {{ stats.hits | default(0) }}</span>
+    <span class="ticker-item"><span>✅</span>Positive Sentiment: {{ stats.positive_sentiment | default(0) }}</span>
+  </div>
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+  <div class="stat-card purple">
+    <div class="stat-icon">📦</div>
+    <div class="stat-value animate-count" data-target="{{ stats.total | default(0) }}">{{ stats.total | default(0) }}</div>
+    <div class="stat-label">Total Titles</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">🔴</div>
+    <div class="stat-value animate-count" data-target="{{ stats.netflix | default(0) }}">{{ stats.netflix | default(0) }}</div>
+    <div class="stat-label">Netflix</div>
+  </div>
+  <div class="stat-card cyan">
+    <div class="stat-icon">🔵</div>
+    <div class="stat-value animate-count" data-target="{{ stats.amazon | default(0) }}">{{ stats.amazon | default(0) }}</div>
+    <div class="stat-label">Amazon Prime</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">💙</div>
+    <div class="stat-value animate-count" data-target="{{ stats.disney | default(0) }}">{{ stats.disney | default(0) }}</div>
+    <div class="stat-label">Disney+</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">🎬</div>
+    <div class="stat-value animate-count" data-target="{{ stats.movies | default(0) }}">{{ stats.movies | default(0) }}</div>
+    <div class="stat-label">Movies</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">📺</div>
+    <div class="stat-value animate-count" data-target="{{ stats.tv_shows | default(0) }}">{{ stats.tv_shows | default(0) }}</div>
+    <div class="stat-label">TV Shows</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">🏆</div>
+    <div class="stat-value animate-count" data-target="{{ stats.hits | default(0) }}">{{ stats.hits | default(0) }}</div>
+    <div class="stat-label">Predicted Hits</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon">💀</div>
+    <div class="stat-value animate-count" data-target="{{ stats.flops | default(0) }}">{{ stats.flops | default(0) }}</div>
+    <div class="stat-label">Predicted Flops</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">😊</div>
+    <div class="stat-value animate-count" data-target="{{ stats.positive_sentiment | default(0) }}">{{ stats.positive_sentiment | default(0) }}</div>
+    <div class="stat-label">Positive Sentiment</div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-header">📊 Genre Distribution (Top 10)</div>
+    <div class="card-body"><canvas id="genreChart" height="200"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">📈 Content Released Per Year</div>
+    <div class="card-body"><canvas id="yearChart" height="200"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">🎭 Platform Comparison</div>
+    <div class="card-body"><canvas id="platformChart" height="200"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">🔮 Hit vs Average vs Flop</div>
+    <div class="card-body" style="display:flex;align-items:center;justify-content:center;">
+      <canvas id="predChart" height="220" width="220"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="section-title">Quick Actions</div>
+<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:2rem;">
+  <a href="{{ url_for('search') }}" class="btn btn-primary">🔍 Search Content</a>
+  <a href="{{ url_for('recommendations') }}" class="btn btn-outline">🎯 Get Recommendations</a>
+  <a href="{{ url_for('chatbot') }}" class="btn btn-outline">🤖 Ask the AI</a>
+  <a href="{{ url_for('comparisons') }}" class="btn btn-outline">⚡ Compare Platforms</a>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+const genreLabels = {{ genre_labels | safe }};
+const genreValues = {{ genre_values | safe }};
+const yearLabels = {{ year_labels | safe }};
+const yearValues = {{ year_values | safe }};
+const platData = {{ plat_data | safe }};
+
+const chartDefaults = {
+  plugins: { legend: { labels: { color: '#9ca3af', font: { family: 'Outfit' } } } },
+  scales: {
+    x: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+    y: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+  }
+};
+
+new Chart(document.getElementById('genreChart'), {
+  type: 'bar',
+  data: {
+    labels: genreLabels,
+    datasets: [{
+      label: 'Titles',
+      data: genreValues,
+      backgroundColor: genreLabels.map((_, i) => `hsl(${260 + i*15},70%,60%)`),
+      borderRadius: 6,
+    }]
+  },
+  options: { ...chartDefaults, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('yearChart'), {
+  type: 'line',
+  data: {
+    labels: yearLabels,
+    datasets: [{
+      label: 'Releases',
+      data: yearValues,
+      borderColor: '#7c3aed',
+      backgroundColor: 'rgba(124,58,237,0.15)',
+      fill: true,
+      tension: 0.4,
+      pointRadius: 3,
+      pointBackgroundColor: '#ec4899',
+    }]
+  },
+  options: { ...chartDefaults }
+});
+
+new Chart(document.getElementById('platformChart'), {
+  type: 'bar',
+  data: {
+    labels: Object.keys(platData),
+    datasets: [{
+      label: 'Total Titles',
+      data: Object.values(platData),
+      backgroundColor: ['rgba(229,9,20,0.7)', 'rgba(0,168,224,0.7)', 'rgba(26,87,217,0.7)'],
+      borderRadius: 8,
+    }]
+  },
+  options: { ...chartDefaults, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('predChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Hit', 'Average', 'Flop'],
+    datasets: [{
+      data: [{{ stats.hits | default(0) }}, {{ stats.average | default(0) }}, {{ stats.flops | default(0) }}],
+      backgroundColor: ['rgba(16,185,129,0.8)', 'rgba(249,115,22,0.8)', 'rgba(239,68,68,0.8)'],
+      borderColor: 'transparent',
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    cutout: '65%',
+    plugins: { legend: { labels: { color: '#9ca3af', font: { family: 'Outfit' } } } }
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Recommendations — OTTIQ{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">AI RECOMMENDATIONS</div>
+  <div class="page-subtitle">Content-based filtering with cosine similarity</div>
+</div>
+
+<div class="card" style="margin-bottom:1.5rem;">
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('recommendations') }}" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;">
+      <div style="flex:1;min-width:200px;">
+        <label class="form-label">Find content similar to:</label>
+        <input class="form-control" type="text" name="title" value="{{ title }}" placeholder="e.g. Squid Game, The Boys, Avengers..." list="title-suggestions">
+        <datalist id="title-suggestions">
+          {% for t in sample_titles %}
+          <option value="{{ t }}">
+          {% endfor %}
+        </datalist>
+      </div>
+      <button class="btn btn-primary" type="submit">🎯 Find Similar</button>
+    </form>
+  </div>
+</div>
+
+{% if title %}
+<div class="section-title">Results for "{{ title }}"</div>
+{% endif %}
+
+{% if recs %}
+<div class="content-grid">
+  {% for rec in recs %}
+  <div class="content-card" style="animation-delay:{{ loop.index0 * 0.1 }}s;">
+    <div class="content-card-poster">
+      <div class="poster-placeholder">{% if rec.type == 'Movie' %}🎬{% else %}📺{% endif %}</div>
+      <div class="platform-badge platform-{% if rec.platform == 'Netflix' %}netflix{% elif rec.platform == 'Amazon Prime' %}amazon{% else %}disney{% endif %}">
+        {{ rec.platform | replace('Amazon Prime', 'Prime') | replace('Disney+', 'Disney') }}
+      </div>
+      <div class="prediction-badge pred-{{ rec.prediction_label | lower }}">
+        {{ rec.prediction_label }}
+      </div>
+    </div>
+    <div class="content-card-body">
+      <div class="content-card-title">{{ rec.title }}</div>
+      <div class="content-card-meta">
+        <span>{{ rec.type }}</span>
+        <span>•</span>
+        <span style="background:rgba(255,255,255,0.1);padding:0.1rem 0.4rem;border-radius:4px;font-size:0.7rem;">{{ rec.rating }}</span>
+      </div>
+      <div class="content-card-genre">{{ rec.genre }}</div>
+      <div class="sentiment-bar" style="margin-top:0.75rem;">
+        <span style="color:var(--text-muted);font-size:0.7rem;">🎯 Match</span>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:{{ (rec.similarity * 100) | int }}%;background:linear-gradient(90deg,#7c3aed,#ec4899);"></div>
+        </div>
+        <span style="color:var(--accent-purple);font-size:0.7rem;font-weight:600;">{{ (rec.similarity * 100) | int }}%</span>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% elif title %}
+<div style="text-align:center;padding:3rem;color:var(--text-muted);">
+  <div style="font-size:3rem;margin-bottom:1rem;">🤔</div>
+  <div>No recommendations found for "{{ title }}".</div>
+  <div style="font-size:0.85rem;margin-top:0.5rem;">Make sure models are trained: <code style="background:rgba(255,255,255,0.1);padding:0.2rem 0.5rem;border-radius:4px;">python train_models.py</code></div>
+</div>
+{% else %}
+<div style="text-align:center;padding:3rem;color:var(--text-muted);">
+  <div style="font-size:3rem;margin-bottom:1rem;">🎯</div>
+  <div>Enter a title above to get AI-powered recommendations!</div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}OTT Owner Panel — OTTIQ{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">OWNER DASHBOARD</div>
+  <div class="page-subtitle">Dataset management, predictions, and engagement metrics</div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card purple">
+    <div class="stat-icon">📦</div>
+    <div class="stat-value animate-count" data-target="{{ stats.total }}">{{ stats.total }}</div>
+    <div class="stat-label">Total Content</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">🏆</div>
+    <div class="stat-value animate-count" data-target="{{ stats.hits }}">{{ stats.hits }}</div>
+    <div class="stat-label">Predicted Hits</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">📊</div>
+    <div class="stat-value animate-count" data-target="{{ stats.average }}">{{ stats.average }}</div>
+    <div class="stat-label">Average</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon">💀</div>
+    <div class="stat-value animate-count" data-target="{{ stats.flops }}">{{ stats.flops }}</div>
+    <div class="stat-label">Predicted Flops</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">😊</div>
+    <div class="stat-value animate-count" data-target="{{ stats.positive_sentiment }}">{{ stats.positive_sentiment }}</div>
+    <div class="stat-label">Positive Sentiment</div>
+  </div>
+</div>
+
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-header">⚡ Avg Engagement Score by Platform</div>
+    <div class="card-body"><canvas id="engagementChart" height="220"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header">😊 Sentiment Overview</div>
+    <div class="card-body" style="display:flex;justify-content:center;">
+      <canvas id="sentimentOwner" width="220" height="220"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Model Retraining Section -->
+<div class="card" style="margin-top:1rem;">
+  <div class="card-header">🤖 AI Model Status</div>
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;">
+      <div style="padding:1rem;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);border-radius:10px;">
+        <div style="font-size:1.2rem;">🧠</div>
+        <div style="font-weight:600;margin-top:0.5rem;">Sentiment Model</div>
+        <div style="font-size:0.8rem;color:#34d399;margin-top:0.25rem;">Logistic Regression + TF-IDF</div>
+      </div>
+      <div style="padding:1rem;background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.2);border-radius:10px;">
+        <div style="font-size:1.2rem;">🔮</div>
+        <div style="font-weight:600;margin-top:0.5rem;">Prediction Model</div>
+        <div style="font-size:0.8rem;color:#a78bfa;margin-top:0.25rem;">Random Forest + XGBoost</div>
+      </div>
+      <div style="padding:1rem;background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.2);border-radius:10px;">
+        <div style="font-size:1.2rem;">🎯</div>
+        <div style="font-weight:600;margin-top:0.5rem;">Recommendation Engine</div>
+        <div style="font-size:0.8rem;color:#22d3ee;margin-top:0.25rem;">TF-IDF + Cosine Similarity</div>
+      </div>
+      <div style="padding:1rem;background:rgba(249,115,22,0.1);border:1px solid rgba(249,115,22,0.2);border-radius:10px;">
+        <div style="font-size:1.2rem;">🤖</div>
+        <div style="font-weight:600;margin-top:0.5rem;">AI Chatbot</div>
+        <div style="font-size:0.8rem;color:#fb923c;margin-top:0.25rem;">Context-aware NLP Engine</div>
+      </div>
+    </div>
+    <div style="margin-top:1rem;padding:1rem;background:rgba(255,255,255,0.03);border:1px solid var(--border-color);border-radius:10px;font-size:0.85rem;color:var(--text-muted);">
+      To retrain models: <code style="background:rgba(255,255,255,0.1);padding:0.2rem 0.5rem;border-radius:4px;color:var(--text-primary);">python train_models.py</code>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const engagement = {{ engagement | safe }};
+new Chart(document.getElementById('engagementChart'), {
+  type: 'bar',
+  data: {
+    labels: Object.keys(engagement),
+    datasets: [{
+      label: 'Avg Engagement %',
+      data: Object.values(engagement),
+      backgroundColor: ['rgba(229,9,20,0.8)','rgba(0,168,224,0.8)','rgba(26,87,217,0.8)'],
+      borderRadius: 8
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+      y: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+    }
+  }
+});
+
+new Chart(document.getElementById('sentimentOwner'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Positive', 'Neutral', 'Negative'],
+    datasets: [{
+      data: [{{ stats.positive_sentiment }}, {{ stats.neutral_sentiment }}, {{ stats.negative_sentiment }}],
+      backgroundColor: ['rgba(16,185,129,0.8)','rgba(249,115,22,0.8)','rgba(239,68,68,0.8)'],
+      borderColor: 'transparent', hoverOffset: 8
+    }]
+  },
+  options: {
+    cutout: '60%',
+    plugins: { legend: { labels: { color: '#9ca3af', font: { family: 'Outfit' } } } }
+  }
+});
+</script>
+{% endblock %}

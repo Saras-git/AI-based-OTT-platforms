@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}AI Chatbot — OTTIQ{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">AI ASSISTANT</div>
+  <div class="page-subtitle">Ask anything about OTT content, genres, recommendations, and more</div>
+</div>
+
+<div class="chat-container">
+  <div class="chat-messages" id="chat-messages">
+    <div class="chat-message">
+      <div class="chat-avatar bot">🤖</div>
+      <div class="chat-bubble bot">
+Hello {{ session.username }}! 👋 I'm your OTT Content Intelligence Assistant.
+
+I can help you:
+• 🎬 Find movies &amp; shows recommendations
+• 📊 Get genre &amp; platform statistics
+• 🏆 Discover predicted hits
+• 😊 Analyze content sentiment
+• 🔍 Search for specific titles
+
+Try asking: <em>"Recommend something like Squid Game"</em> or <em>"Top genres across platforms"</em>
+      </div>
+    </div>
+  </div>
+  <div class="chat-input-area">
+    <input class="chat-input" id="chat-input" type="text" placeholder="Ask me anything about movies, shows, recommendations...">
+    <button class="btn btn-primary" id="chat-send">Send ➤</button>
+  </div>
+</div>
+
+<!-- Quick prompts -->
+<div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+  <div style="font-size:0.8rem;color:var(--text-muted);margin-right:0.5rem;display:flex;align-items:center;">Quick asks:</div>
+  {% for prompt in ['Top genres', 'Best on Netflix', 'How many movies?', 'Recommend like Avengers', 'Sentiment stats'] %}
+  <button class="btn btn-outline btn-sm" onclick="document.getElementById('chat-input').value='{{ prompt }}';document.getElementById('chat-send').click();">{{ prompt }}</button>
+  {% endfor %}
+</div>
+{% endblock %}

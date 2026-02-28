@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}About — OTTIQ{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">ABOUT OTTIQ</div>
+  <div class="page-subtitle">AI-Driven Global OTT Content Analysis & Intelligence Platform</div>
+</div>
+
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-header">🎯 Platform Mission</div>
+    <div class="card-body">
+      <p style="color:var(--text-secondary);line-height:1.7;margin-bottom:1rem;">OTTIQ is an enterprise-grade AI platform built to analyze, predict, and recommend content across Netflix, Amazon Prime, and Disney+.</p>
+      <p style="color:var(--text-secondary);line-height:1.7;">Leveraging advanced ML models, NLP, and content-based filtering, OTTIQ empowers stakeholders with actionable intelligence about OTT content performance and audience sentiment.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">🤖 AI Modules</div>
+    <div class="card-body">
+      <div style="display:flex;flex-direction:column;gap:0.75rem;">
+        {% for module in [('😊', 'Sentiment Analysis', 'TF-IDF + Logistic Regression'),('🔮','Hit Prediction','Random Forest + XGBoost'),('🎯','Recommendations','Cosine Similarity + TF-IDF'),('🤖','AI Chatbot','Context-aware NLP Engine'),('📊','Data Preprocessing','Pandas + Multi-source merger')] %}
+        <div style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem;background:rgba(255,255,255,0.03);border-radius:8px;">
+          <span style="font-size:1.3rem;">{{ module[0] }}</span>
+          <div><div style="font-weight:600;font-size:0.9rem;">{{ module[1] }}</div><div style="font-size:0.75rem;color:var(--text-muted);">{{ module[2] }}</div></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem;">
+  <div class="card-header">🛠️ Tech Stack</div>
+  <div class="card-body">
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
+      {% for tech in ['Python Flask','Pandas','Scikit-learn','XGBoost','NLTK','Chart.js','HTML/CSS/JS','MySQL','TF-IDF','Cosine Similarity','Random Forest','Logistic Regression'] %}
+      <span style="padding:0.4rem 0.9rem;background:rgba(124,58,237,0.2);border:1px solid rgba(124,58,237,0.4);border-radius:20px;font-size:0.8rem;color:#a78bfa;">{{ tech }}</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
